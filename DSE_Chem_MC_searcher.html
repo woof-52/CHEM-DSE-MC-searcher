@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DSE Chemistry MC Searcher</title>
+<style>
+:root{
+  --bg:#f4f7f6;
+  --card:#ffffff;
+  --ink:#0d1f1c;
+  --text:#1c3330;
+  --muted:#5f7672;
+  --line:#e2eae7;
+  --teal:#0f766e;
+  --teal-d:#115e59;
+  --teal-t:#e6f4f1;
+  --green:#059669;
+  --green-t:#e3f6ee;
+  --amber:#b45309;
+  --amber-t:#fcf3e2;
+  --red:#dc2626;
+  --red-t:#fdeceb;
+  --radius:16px;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{
+  background:var(--bg);
+  color:var(--text);
+  font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-variant-numeric:tabular-nums}
+button{font-family:inherit}
+a{color:var(--teal-d)}
+
+/* ---------- header ---------- */
+.topbar{position:sticky;top:0;z-index:30;background:rgba(255,255,255,.93);backdrop-filter:saturate(140%) blur(8px);border-bottom:1px solid var(--line)}
+.topbar-in{max-width:1180px;margin:0 auto;padding:12px 20px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:12px;min-width:0}
+.logo{width:42px;height:42px;flex:0 0 42px;border-radius:12px;background:var(--teal);color:#fff;display:grid;place-items:center;font-size:22px;font-weight:700;box-shadow:0 6px 14px -6px rgba(15,118,110,.6)}
+.brand h1{margin:0;font-size:17px;letter-spacing:-.01em;color:var(--ink)}
+.brand p{margin:1px 0 0;font-size:12px;color:var(--muted)}
+.tabs{display:flex;gap:3px;background:#e8f0ee;padding:4px;border-radius:12px;margin-left:auto}
+.tab{border:0;background:transparent;padding:8px 14px;border-radius:9px;font-size:13px;font-weight:600;color:var(--muted);cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.tab:hover{color:var(--ink)}
+.tab[aria-selected="true"]{background:#fff;color:var(--teal-d);box-shadow:0 1px 3px rgba(13,31,28,.14)}
+.tab svg{width:14px;height:14px;flex:0 0 14px}
+.badge{display:inline-flex;align-items:center;gap:6px;background:var(--teal-t);color:var(--teal-d);font-size:12px;font-weight:600;padding:7px 11px;border-radius:999px;white-space:nowrap}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--teal);flex:0 0 7px}
+
+/* ---------- layout ---------- */
+main{max-width:1180px;margin:0 auto;padding:24px 20px 40px}
+.layout{display:grid;grid-template-columns:minmax(300px,372px) minmax(0,1fr);gap:20px;align-items:start}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:0 1px 2px rgba(13,31,28,.04),0 18px 36px -30px rgba(13,31,28,.5)}
+.pad{padding:22px 22px 20px}
+
+/* ---------- left lookup card ---------- */
+.sect{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:14px}
+.sect h2{margin:0;font-size:17px;color:var(--ink);letter-spacing:-.01em}
+.sect .hint{font-size:11px;color:#94a8a4}
+.searchrow{display:flex;gap:8px}
+.field{position:relative;flex:1;min-width:0}
+.field svg.mag{position:absolute;left:13px;top:50%;transform:translateY(-50%);width:16px;height:16px;color:#94a8a4;pointer-events:none}
+.field input{width:100%;height:48px;border-radius:12px;border:1.5px solid transparent;background:#eef4f2;padding:0 36px 0 38px;font-size:16px;font-weight:600;color:var(--ink);letter-spacing:.04em;outline:none}
+.field input::placeholder{color:#98aaa5;font-weight:500;letter-spacing:0}
+.field input:focus{border-color:var(--teal);background:#fff;box-shadow:0 0 0 4px rgba(15,118,110,.12)}
+.clr{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:26px;height:26px;border:0;border-radius:50%;background:#dbe7e4;color:#5f7672;font-size:15px;line-height:1;cursor:pointer;display:none}
+.clr.on{display:block}
+.clr:hover{background:#cbdad6}
+.gobtn{height:48px;padding:0 20px;border:0;border-radius:12px;background:var(--teal);color:#fff;font-size:14px;font-weight:700;cursor:pointer;box-shadow:0 8px 16px -8px rgba(15,118,110,.8)}
+.gobtn:hover{background:var(--teal-d)}
+.tryrow{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-top:12px}
+.tryrow .lbl{font-size:12px;color:var(--muted)}
+.pill{border:1px solid #d8e4e1;background:#f4f9f8;color:#2f4a46;border-radius:8px;padding:4px 9px;font-size:12px;font-weight:600;cursor:pointer}
+.pill:hover{border-color:var(--teal);color:var(--teal-d);background:var(--teal-t)}
+.divider{height:1px;background:var(--line);margin:18px 0 16px}
+.selgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.selwrap label{display:block;font-size:10.5px;letter-spacing:.11em;font-weight:700;color:#8b9f9b;text-transform:uppercase;margin-bottom:6px}
+select{width:100%;height:44px;border-radius:11px;border:1.5px solid var(--line);background:#fff;padding:0 32px 0 12px;font-size:13.5px;font-weight:600;color:var(--text);appearance:none;-webkit-appearance:none;cursor:pointer;background-image:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5l5-5' fill='none' stroke='%235f7672' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 11px center;background-size:11px}
+select:focus{outline:none;border-color:var(--teal);box-shadow:0 0 0 4px rgba(15,118,110,.12)}
+.note{font-size:11.5px;color:#8b9f9b;margin-top:14px;line-height:1.5}
+
+/* ---------- right detail card ---------- */
+.dhead{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:12px;padding:20px 22px 0}
+.meta{display:flex;align-items:center;gap:7px;flex-wrap:wrap;min-width:0}
+.tag{font-size:11.5px;font-weight:700;padding:4px 9px;border-radius:7px;letter-spacing:.02em}
+.tag.exam{background:var(--teal-t);color:var(--teal-d)}
+.tag.code{background:#eef4f2;color:#45605b}
+.copybtn{display:inline-flex;align-items:center;gap:5px;border:0;background:transparent;color:var(--muted);font-size:12px;font-weight:600;cursor:pointer;padding:4px 2px}
+.copybtn:hover{color:var(--teal-d)}
+.copybtn svg{width:13px;height:13px}
+.dtitle{text-align:center}
+.dtitle h2{margin:0;font-size:26px;letter-spacing:-.02em;color:var(--ink);white-space:nowrap}
+.dsub{margin:3px 0 0;font-size:12px;color:var(--muted)}
+.dsub a{color:var(--teal-d);text-decoration:none;font-weight:600}
+.dsub a:hover{text-decoration:underline}
+.ansbox{justify-self:end;background:var(--teal-t);border-radius:14px;padding:9px 16px;min-width:92px;text-align:center;border:1px solid #cfe6e1}
+.ansbox small{display:block;font-size:9.5px;font-weight:800;letter-spacing:.14em;color:var(--teal)}
+.ansbox strong{display:block;font-size:40px;line-height:1.08;font-weight:800;color:var(--teal-d);letter-spacing:-.02em}
+.statsbox{padding:18px 22px 4px}
+.statline{display:flex;align-items:flex-end;gap:14px;flex-wrap:wrap}
+.pct{font-size:46px;line-height:1;font-weight:800;letter-spacing:-.03em}
+.pct.easy{color:var(--green)}
+.pct.mod{color:var(--amber)}
+.pct.hard{color:var(--red)}
+.pct.na{color:#94a8a4}
+.pctlbl{font-size:14px;color:var(--muted);padding-bottom:5px}
+.level{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;padding:5px 11px;border-radius:999px;margin-left:auto;white-space:nowrap}
+.level.easy{background:var(--green-t);color:var(--green)}
+.level.mod{background:var(--amber-t);color:var(--amber)}
+.level.hard{background:var(--red-t);color:var(--red)}
+.level.na{background:#eef2f1;color:var(--muted)}
+.level .dot{width:7px;height:7px;background:currentColor}
+.barwrap{margin-top:20px}
+.bar{position:relative;height:12px;border-radius:999px;background:#eaf1ef;overflow:hidden}
+.barfill{height:100%;width:0;border-radius:999px;transition:width .35s ease}
+.barfill.easy{background:var(--green)}
+.barfill.mod{background:var(--amber)}
+.barfill.hard{background:var(--red)}
+.barfill.na{background:#c9d6d3}
+.bar .tick{position:absolute;top:0;bottom:0;width:1px;background:rgba(13,31,28,.22);z-index:2}
+.barscale{position:relative;height:20px;margin-top:4px;font-size:11px;color:#94a8a4}
+.barscale span{position:absolute;transform:translateX(-50%)}
+.barscale span:first-child{transform:none}
+.barscale span:last-child{transform:translateX(-100%)}
+.legend{display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:#f6faf9;border:1px solid var(--line);border-radius:11px;padding:9px 13px;margin-top:14px;font-size:12px;color:var(--muted)}
+.legend .lt{color:#94a8a4}
+.legend b{display:inline-flex;align-items:center;gap:6px;font-weight:600;color:#2f4a46}
+.legend .dot{width:8px;height:8px}
+.legend .dot.easy{background:var(--green)}
+.legend .dot.mod{background:var(--amber)}
+.legend .dot.hard{background:var(--red)}
+.cmp{font-size:12px;color:#94a8a4;margin-top:8px}
+.cmp b{color:#405854;font-weight:600}
+.idnote{display:flex;gap:9px;align-items:flex-start;margin:16px 22px 0;background:#f8fbfa;border:1px dashed #d6e5e1;border-radius:11px;padding:10px 13px;font-size:12px;color:#5f7672;line-height:1.5}
+.idnote svg{width:15px;height:15px;flex:0 0 15px;margin-top:2px;color:#94a8a4}
+.cardfoot{display:flex;align-items:center;gap:8px;background:#f8fbfa;border-top:1px solid var(--line);padding:13px 20px;margin-top:18px;border-radius:0 0 var(--radius) var(--radius)}
+.btn{border:1px solid #d7e4e1;background:#fff;border-radius:10px;padding:9px 13px;font-size:13px;font-weight:600;color:var(--text);cursor:pointer;white-space:nowrap}
+.btn:hover:not(:disabled){border-color:#bdd1cd;color:var(--teal-d)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.pagecount{flex:1;text-align:center;font-size:13px;color:var(--muted)}
+
+/* ---------- browse view ---------- */
+.yearbar{display:flex;gap:8px;flex-wrap:wrap;margin:2px 0 18px}
+.ychip{border:1.5px solid var(--line);background:#fff;border-radius:10px;padding:7px 13px;font-size:13px;font-weight:700;color:#405854;cursor:pointer}
+.ychip:hover{border-color:#bdd1cd}
+.ychip[aria-pressed="true"]{background:var(--teal);border-color:var(--teal);color:#fff}
+.statgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:18px}
+.statcard{background:#f8fbfa;border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.statcard b{display:block;font-size:26px;line-height:1.15;color:var(--ink);letter-spacing:-.02em}
+.statcard span{display:block;font-size:10.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#8b9f9b;margin-top:3px}
+.qgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(66px,1fr));gap:8px}
+.qchip{border:0;font:inherit;display:block;border-radius:10px;padding:8px 2px;text-align:center;cursor:pointer}
+.qchip .c{display:block;font-size:12.5px;font-weight:700;color:var(--ink)}
+.qchip .p{display:block;font-size:11px;color:#4e6763;margin-top:1px}
+.qchip.easy{background:var(--green-t)}
+.qchip.mod{background:var(--amber-t)}
+.qchip.hard{background:var(--red-t)}
+.qchip.na{background:#eaf0ee}
+.qchip:hover{outline:2px solid rgba(15,118,110,.45);outline-offset:1px}
+.blk{margin-top:22px}
+.blk h3{margin:0 0 10px;font-size:14px;color:var(--ink);letter-spacing:-.01em}
+.hrow{display:grid;grid-template-columns:56px minmax(0,1fr) 52px;align-items:center;gap:12px;width:100%;border:0;background:transparent;padding:7px 2px;cursor:pointer;text-align:left;font:inherit;border-radius:8px}
+.hrow:hover{background:#f6faf9}
+.hrow .hc{font-weight:700;color:var(--ink);font-size:13px}
+.hrow .hbar{height:8px;border-radius:999px;background:#eaf1ef;overflow:hidden}
+.hrow .hbar i{display:block;height:100%;border-radius:999px}
+.hrow .hp{text-align:right;font-size:12.5px;color:var(--muted);font-weight:600}
+.yrow{display:grid;grid-template-columns:64px minmax(0,1fr) 60px;align-items:center;gap:12px;padding:6px 2px;font-size:13px}
+.yrow .yl{font-weight:700;color:#2f4a46}
+.yrow .yb{height:8px;border-radius:999px;background:#eaf1ef;overflow:hidden}
+.yrow .yb i{display:block;height:100%;background:var(--teal);border-radius:999px;opacity:.85}
+.yrow .yv{text-align:right;color:var(--muted);font-weight:600}
+.yrow.na .yv{color:#b3c2bf}
+
+.foot{max-width:1180px;margin:0 auto;padding:0 20px 44px;font-size:12px;color:#94a8a4;line-height:1.65}
+.foot b{color:#5f7672}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,16px);background:var(--ink);color:#fff;font-size:13px;font-weight:600;padding:9px 16px;border-radius:999px;opacity:0;pointer-events:none;transition:.2s}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+
+@media (max-width:900px){
+  .layout{grid-template-columns:1fr}
+  .topbar-in{padding:10px 14px;gap:10px}
+  .tabs{margin-left:0;order:3;width:100%}
+  .tab{flex:1;justify-content:center}
+  .badge{margin-left:auto}
+  .statgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .dhead{grid-template-columns:1fr auto;padding:16px 16px 0}
+  .dtitle{grid-column:1;grid-row:2;text-align:left;order:3}
+  .dtitle h2{font-size:22px;white-space:normal}
+  .ansbox{grid-row:1 / span 2;align-self:start}
+  .statsbox{padding:16px 16px 4px}
+  .idnote{margin:14px 16px 0}
+  .cardfoot{padding:12px 14px}
+  .pagecount{display:none}
+  main{padding:16px 14px 30px}
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-in">
+    <div class="brand">
+      <div class="logo" aria-hidden="true">CH</div>
+      <div>
+        <h1>DSE Chemistry MC Searcher</h1>
+        <p>HKDSE Chemistry Paper 2 (MC) &middot; 1980&ndash;2026</p>
+      </div>
+    </div>
+
+    <div class="tabs" role="tablist" aria-label="Views">
+      <button class="tab" id="tabSearch" role="tab" aria-selected="true" aria-controls="viewSearch">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5 14 14"/></svg>
+        Quick Search
+      </button>
+      <button class="tab" id="tabBrowse" role="tab" aria-selected="false" aria-controls="viewBrowse">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="2" y="2" width="5" height="5" rx="1"/><rect x="9" y="2" width="5" height="5" rx="1"/><rect x="2" y="9" width="5" height="5" rx="1"/><rect x="9" y="9" width="5" height="5" rx="1"/></svg>
+        Browse Paper
+      </button>
+    </div>
+
+    <span class="badge"><span class="dot"></span><span id="dsBadge">HKDSE &middot; 1862 Qs</span></span>
+  </div>
+</header>
+
+<main>
+  <!-- ============ QUICK SEARCH ============ -->
+  <section id="viewSearch" class="layout" role="tabpanel" aria-labelledby="tabSearch">
+
+    <div class="card">
+      <div class="pad">
+        <div class="sect">
+          <h2>Instant MC Lookup</h2>
+          <span class="hint mono">YYQQ &middot; 2401</span>
+        </div>
+
+        <div class="searchrow">
+          <div class="field">
+            <svg class="mag" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5 14 14"/></svg>
+            <input id="codeInput" type="text" inputmode="search" autocomplete="off" spellcheck="false" placeholder="Type a question code — e.g. 2401" aria-label="Question code">
+            <button class="clr" id="clearBtn" type="button" aria-label="Clear">×</button>
+          </div>
+          <button class="gobtn" id="goBtn" type="button">Go →</button>
+        </div>
+
+        <div class="tryrow">
+          <span class="lbl">Try:</span>
+          <span id="tryPills" style="display:contents"></span>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="selgrid">
+          <div class="selwrap">
+            <label for="yearSel">Paper</label>
+            <select id="yearSel" aria-label="Exam year"></select>
+          </div>
+          <div class="selwrap">
+            <label for="qSel">Question</label>
+            <select id="qSel" aria-label="Question"></select>
+          </div>
+        </div>
+
+        <p class="note">A code is the paper and question number: <b class="mono">2401</b> = 2024, Q1. You can also type <b class="mono">2024 Q1</b>.</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="dhead">
+        <div class="meta">
+          <span class="tag exam" id="examTag">HKDSE</span>
+          <span class="tag code mono" id="badgeCode">2401</span>
+          <button class="copybtn" id="copyBtn" type="button">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="5.5" y="5.5" width="8" height="8" rx="1.6"/><path d="M10.5 5.5V4a1.5 1.5 0 0 0-1.5-1.5H4A1.5 1.5 0 0 0 2.5 4v5A1.5 1.5 0 0 0 4 10.5h1.5"/></svg>
+            Copy
+          </button>
+        </div>
+
+        <div class="dtitle">
+          <h2 id="detailTitle">HKDSE 2024 &middot; Q1</h2>
+          <p class="dsub" id="detailSub"></p>
+        </div>
+
+        <div class="ansbox">
+          <small>ANSWER</small>
+          <strong id="ansLetter">C</strong>
+        </div>
+      </div>
+
+      <div class="statsbox">
+        <div class="statline">
+          <span class="pct" id="pctVal">—</span>
+          <span class="pctlbl" id="pctLbl">answered correctly</span>
+          <span class="level" id="levelPill"><span class="dot"></span><span id="levelTxt">—</span></span>
+        </div>
+
+        <div class="barwrap">
+          <div class="bar" id="bar" role="img" aria-label="Percentage of candidates answering correctly">
+            <div class="barfill" id="barFill"></div>
+            <span class="tick" style="left:50%"></span>
+            <span class="tick" style="left:70%"></span>
+          </div>
+          <div class="barscale mono">
+            <span style="left:0">0%</span>
+            <span style="left:50%">50%</span>
+            <span style="left:70%">70%</span>
+            <span style="left:100%">100%</span>
+          </div>
+        </div>
+
+        <div class="legend">
+          <span class="lt">Scale:</span>
+          <b><span class="dot easy"></span>&gt;70% Easy</b>
+          <b><span class="dot mod"></span>50–70% Mod</b>
+          <b><span class="dot hard"></span>&lt;50% Hard</b>
+        </div>
+
+        <p class="cmp" id="cmpText"></p>
+      </div>
+
+      <div class="idnote">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="8" cy="8" r="6"/><path d="M8 7.2v3.3M8 5.1v.1"/></svg>
+        <span>This tool is an answer key and difficulty record. The question paper text and diagrams are not included &mdash; look up the paper itself for the question wording.</span>
+      </div>
+
+      <div class="cardfoot">
+        <button class="btn" id="firstBtn" type="button">← First Q</button>
+        <button class="btn" id="prevBtn" type="button">Prev</button>
+        <span class="pagecount" id="pageCount">1 / 36</span>
+        <button class="btn" id="nextBtn" type="button">Next (Q2) →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ BROWSE PAPER ============ -->
+  <section id="viewBrowse" hidden role="tabpanel" aria-labelledby="tabBrowse" aria-label="Browse paper">
+    <div class="card pad">
+      <div class="sect">
+        <h2>Browse a paper</h2>
+        <span class="hint">Tap a question to open it</span>
+      </div>
+      <div class="yearbar" id="yearBar" role="group" aria-label="Choose exam year"></div>
+
+      <div class="statgrid" id="statGrid"></div>
+
+      <div class="qgrid" id="qGrid"></div>
+
+      <div class="blk">
+        <h3>Toughest questions in <span id="hardYear">2024</span></h3>
+        <div id="hardList"></div>
+      </div>
+    </div>
+
+    <div class="card pad" style="margin-top:20px">
+      <div class="sect">
+        <h2>Average correct by year</h2>
+        <span class="hint">papers with a published success rate</span>
+      </div>
+      <div id="yearRows"></div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <b>Data:</b> MC answers for HKDSE Chemistry Paper 2 (2012–2026), the Sample and Practice papers, and HKCEE Chemistry (1980–2011), together with the percentage of candidates answering each question correctly where one is published, come from the dse.best answer record at dse.best/blog/dse-ce-chem-mc-answers-by-year. Papers without a published success rate show their answer key only; questions the source leaves blank are marked &ldquo;—&rdquo;. Everything runs in your browser; no data is sent anywhere.
+</footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+const RAW = {"2026": "B;D;D;B;B;D;B;A;C;C;A;B;B;A;B;C;B;B;D;C;A;A;D;C;D;C;C;A;C;D;A;A;A;C;D;B", "2025": "A;C;B;D;C;B;A;A;B;C;B;D;C;B;A;A;C;D;D;C;D;D;B;A;B;A;B;D;C;B;A;C;A;C;D;D", "2024": "C,79;D,83;D,54;C,52;D,57;B,67;A,74;A,70;C,89;B,74;D,77;A,84;A,74;C,82;B,64;C,76;B,77;D,68;A,66;D,51;D,81;A,73;B,75;B,53;D,57;C,86;B,79;C,58;B,69;C,49;D,64;A,62;B,47;C,79;A,56;B,81", "2023": "C,85;D,91;A,73;A,88;C,79;D,70;C,70;B,78;C,86;D,73;B,90;B,28;D,69;A,80;B,72;B,76;A,57;C,70;D,77;A,70;B,86;A,25;B,79;C,65;B,73;C,46;D,30;A,30;D,56;D,59;C,58;B,58;A,50;C,62;A,58;C,12", "2022": "C,72;C,71;A,83;B,80;C,84;B,58;D,60;C,75;C,20;A,60;C,73;D,91;B,68;B,86;C,66;D,77;A,80;D,19;D,79;C,91;A,68;D,54;A,79;C,69;B,59;D,69;A,66;B,77;B,40;A,65;B,60;A,72;D,61;C,76;A,65;D,79", "2021": "D,60;B,59;C,86;D,65;B,75;C,77;D,78;A,62;A,61;C,68;A,75;D,73;A,66;A,48;D,46;B,66;C,83;A,66;C,55;B,43;C,81;D,53;A,62;B,64;D,86;B,62;C,51;A,75;C,65;D,52;A,68;B,71;A,58;D,37;C,63;B,51", "2020": "B,42;D,68;C,82;A,65;B,64;B,71;D,54;D,93;A,79;A,71;D,80;B,74;C,82;C,74;D,54;C,86;B,85;A,59;C,68;A,59;C,50;A,53;C,62;D,62;C,84;B,65;D,79;B,76;C,40;B,73;D,65;A,44;D,29;A,61;A,39;A,86", "2019": "C,92;A,68;B,40;B,83;A,59;C,69;B,83;B,82;C,76;C,83;A,69;D,43;D,70;A,78;B,24;D,67;C,81;B,84;A,70;D,49;D,53;C,72;D,80;A,78;C,66;B,69;D,78;D,66;B,50;A,75;C,58;C,74;A,81;D,64;B,86;A,72", "2018": "B,56;C,70;D,78;D,60;C,80;B,65;B,68;C,82;A,59;A,63;D,50;B,79;B,75;C,49;C,83;A,65;D,42;A,66;D,68;A,63;B,41;A,72;C,47;C,48;D,76;B,71;A,57;B,69;B,48;D,83;B,43;D,45;A,58;C,55;A,59;C,65", "2017": "C,58;D,64;A,43;B,76;D,63;C,55;A,45;C,52;A,72;A,57;B,64;B,69;D,55;A,97;B,83;A,66;A,59;B,50;D,60;D,71;C,68;D,50;B,70;C,77;B,75;B,60;C,73;D,57;A,66;A,37;B,56;C,72;C,88;D,42;C,43;C,45", "2016": "A,81;C,88;D,59;C,75;B,86;B,59;A,58;A,66;C,77;B,63;A,84;B,50;C,51;D,75;B,36;A,68;C,73;A,85;C,27;D,38;C,72;D,49;C,77;D,58;C,77;B,60;D,67;C,58;C,26;D,68;A,34;B,66;D,72;B,77;A,64;A,65", "2015": "A,46;D,77;B,73;D,74;C,70;A,72;B,87;D,88;B,87;B,82;B,77;C,66;C,58;A,79;A,60;D,38;A,73;C,68;B,73;B,55;D,55;C,84;D,53;C,59;B,49;C,14;A,60;D,78;C,60;D,85;B,61;A,68;*;C,62;B,69;C,60", "2014": "C,74;D,75;A,19;D,62;C,84;C,64;B,32;B,78;A,76;D,70;C,61;D,48;C,76;A,68;B,70;A,88;A,88;B,66;D,38;A,63;D,32;B,62;B,74;D,51;A,73;B,68;D,62;A,67;B,55;C,77;D,28;D,48;C,49;A,63;D,80;C,66", "2013": "C,70;C,92;D,64;B,62;A,71;B,51;A,66;C,41;A,64;C,75;A,62;D,80;D,74;B,81;B,46;C,65;A,59;A,58;B,65;D,58;D,72;D,49;B,61;C,54;D,79;C,72;D,61;A,79;B,56;D,65;B,70;A,41;B,81;C,56;A,31;C,62", "2012": "D,71;D,54;A,78;C,71;C,82;B,74;A,56;C,94;D,81;C,88;B,61;A,84;B,60;B,83;D,63;B,64;B,50;C,77;D,59;A,71;A,69;C,84;C,49;B,61;A,69;D,88;A,60;D,47;D,79;A,71;A,81;A,66;B,65;D,58;C,60;C,62", "sample": "B;A;B;C;D;C;A;D;B;D;C;B;C;B;A;A;A;C;D;C;D;D;A;C;A;C;B;C;C;A;C;B;C;D;B;C", "practice": "B;D;A;D;C;B;B;C;B;B;B;A;A;C;D;A;D;A;C;C;B;A;D;D;A;D;A;B;C;A;D;B;D;C;B;C", "2011": "D,92;B,85;C,16;C,60;C,75;B,71;B,61;C,51;A,71;A,58;C,74;A,86;C,73;B,70;C,53;A,65;D,66;D,85;A,71;D,48;D,53;A,67;D,62;D,86;D,51;B,56;D,18;A,34;A,83;C,70;D,58;B,65;C,65;A,69;D,74;B,57;A,58;C,79;D,62;D,68;C,45;C,55;A,31;B,35;D,72;D,23;A,56;C,46;B,39;D,56", "2010": "A,53;D,60;B,51;A,56;D,54;B,48;D,83;A,63;C,83;D,82;D,81;B,65;D,53;A,66;B,68;A,56;B,83;C,63;C,70;D,62;D,53;A,72;A,72;B,60;D,76;A,80;B,50;D,40;C,43;A,39;B,60;C,52;D,72;D,44;C,72;C,78;B,67;A,54;C,49;C,50;B,64;A,74;C,48;B,55;B,68;B,51;A,57;A,51;C,31;C,53", "2009": "C,71;A,51;B,60;C,56;A,72;C,76;D,63;B,52;C,68;C,77;B,74;A,34;A,76;D,37;C,53;B,74;A,35;A,79;C,72;C,36;B,86;D,17;B,64;D,57;A,82;A,74;D,47;B,48;D,60;B,39;C,65;D,75;A,51;D,46;B,69;A,52;C,60;D,61;B,51;C,60;B,73;B,56;B,49;A,55;A,45;B,38;A,39;D,67;C,64;A,82", "2008": "C,73;D,76;C,41;C,65;A,68;C,60;A,52;D,88;D,88;A,56;B,55;D,40;D,54;A,62;C,76;C,71;D,71;D,49;B,43;A,74;A,45;A,33;B,68;D,58;C,53;B,65;B,45;D,67;A,73;C,66;A,74;A,32;B,57;D,56;B,67;C,54;D,36;A,51;D,54;D,45;C,73;A,75;D,62;B,49;A,35;B,63;B,31;C,44;D,68;B,24", "2007": "B,65;D,34;D,52;B,36;D,20;D,73;A,83;B,57;D,57;D,24;A,34;D,80;A,66;C,41;C,54;B,35;C,46;B,64;A,69;A,54;A,38;C,59;C,48;B,64;D,36;B,40;D,53;C,31;C,82;B,41;A,37;A,57;B,45;C,67;D,62;D,44;A,75;D,22;A,42;A,43;B,68;D,21;A,24;C,68;D,49;B,52;*;C,58;B,61;C,63", "2006": "D,68;D,53;C,53;B,72;B,59;C,79;A,59;C,41;A,49;C,42;B,72;B,27;D,52;B,87;A,34;B,44;A,58;C,47;A,63;D,62;D,53;A,44;B,71;D,54;D,80;A,63;D,43;C,56;A,71;C,38;A,43;B,47;D,44;C,41;B,50;D,42;B,58;A,67;C,33;D,43;B,57;B,54;B,45;A,65;A,33;C,72;A,45;C,25;D,45;C,54", "2005": "D,55;B,51;B,67;A,60;D,87;D,76;C,67;B,49;B,53;D,65;C,83;D,62;D,70;C,69;A,63;C,64;C,74;D,82;B,52;C,74;B,48;B,65;A,59;A,88;B,84;C,62;B,66;D,34;B,26;D,61;A,60;D,72;A,61;D,57;C,68;A,39;C,70;A,72;A,65;A,64;C,51;B,79;D,50;A,52;B,80;D,84;B,43;A,80;C,43;C,82", "2004": "C,67;D,54;A,35;D,46;C,60;C,58;A,73;A,56;A,29;B,47;C,60;C,47;A,58;B,66;C,41;A,62;C,49;B,37;A,45;A,37;B,36;A,59;C,84;B,41;A,76;C,83;D,62;B,30;C,67;A,45;B,64;B,42;D,66;B,67;B,59;D,23;B,40;D,43;A,49;B,50;D,67;D,41;D,43;C,58;B,58;C,42;C,39;D,69;A,58;A,35", "2003": "C,64;D,51;B,55;D,69;C,61;B,63;D,38;D,66;B,70;B,85;D,51;B,88;D,43;B,74;A,41;B,64;D,33;A,76;A,67;A,41;C,41;A,40;B,84;C,82;D,57;B,47;A,39;A,41;B,53;C,63;D,54;D,52;D,48;C,40;C,76;A,43;B,58;A,51;C,55;A,38;D,39;D,59;C,54;B,35;C,50;A,59;C,32;D,66;A,45;A,50", "2002": "C,86;B,46;C,68;A,63;B,72;A,74;C,47;D,74;B,86;D,44;D,60;C,29;B,50;C,64;B,72;B,25;B,52;C,66;A,52;C,59;D,38;A,69;C,56;A,28;A,64;C,66;B,55;A,77;A,41;A,81;B,47;C,42;B,64;D,59;D,32;D,65;D,29;B,31;D,36;D,28;A,34;A,61;D,57;D,35;B,69;A,42;C,60;C,46;A,63;D,66", "2001": "D;A;D;D;B;B;A;A;B;C;A;B;D;D;C;C;A;B;A;B;C;C;A;C;C;C;B;C;B;C;B;D;C;A;A;D;D;B;B;A;D;A;D;D;B;C;A;D;D;C", "2000": "B;A;B;D;A;D;C;A;D;A;C;D;C;B;C;B;B;B;D;A;A;D;B;C;A;D;B;C;C;A;D;B;C;D;B;A;C;A;D;A;C;D;A;D;B;C;D;C;A;C", "1999": "B;C;C;B;D;C;C;A;B;D;A;A;B;A;B;D;B;C;B;A;D;C;B;D;C;B;D;A;D;A;A;C;C;D;D;D;A;C;C;A;B;D;C;D;B;A;A;C;D;B", "1998": "D;B;A;B;C;D;C;C;A;C;D;C;A;A;D;C;C;B;C;C;C;D;D;D;D;B;A;B;D;C;A;D;B;B;B;D;A;B;D;A;A;A;A;B;A;C;C;B;B;D", "1997": "D;B;D;C;B;B;D;B;C;A;D;A;A;C;C;B;C;A;C;B;C;B;D;A;C;C;A;C;D;C;D;D;D;B;A;C;D;D;A;A;A;B;B;B;B;A;B;A;C;D", "1996": "C;B;A;C;B;B;C;A;B;C;B;B;A;B;A;C;C;D;C;D;B;D;A;D;B;A;D;A;D;A;D;B;A;C;C;B;D;D;A;D;B;C;A;C;B;D;C;A;D;C", "1995": "A;D;A;C;D;A;C;D;B;A;D;B;D;A;C;B;A;B;C;B;C;C;D;D;C;B;C;C;B;B;D;B;D;A;A;D;B;A;A;C;D;C;B;A;D;C;B;A;C;D", "1994": "C;B;A;A;C;C;A;B;C;A;D;C;B;A;A;D;A;D;B;C;C;A;D;D;C;C;D;B;A;B;A;A;B;B;D;A;D;B;D;C;D;D;B;D;D;B;C;A;C;B", "1993": "D;B;D;C;A;D;D;C;B;D;A;C;B;C;B;C;D;C;C;A;B;D;D;B;C;B;B;A;D;B;A;B;D;A;C;A;C;A;B;C;A;B;D;B;C;B;A;B;D;C", "1992": "B;D;C;A;C;B;C;A;A;C;B;B;D;C;D;C;B;D;B;B;A;B;B;A;A;A;A;C;A;A;C;A;D;B;D;D;B;D;*;B;*;D;C;B;C;B;B;A;D;B", "1991": "A;A;C;A;B;B;C;A;C;D;C;C;C;A;D;C;B;D;A;B;D;C;A;C;B;D;D;A;C;D;D;B;B;A;C;D;D;B;B;C;A;B;D;C;A;C;B;D;C;A", "1990": "A;D;C;A;A;B;D;A;B;D;A;B;A;B;B;D;B;D;C;D;A;C;B;B;D;C;C;D;A;A;D;A;C;C;C;C;D;B;A;C;A;D;D;B;B;D;B;C;A;C", "1987": "C;B;B;C;B;A;B;B;D;C;B;B;C;D;A;B;A;A;A;A;C;D;A;C;D;A;C;C;A;D;A;C;D;D;B;C;D;B;C;C;A;B;D;D;C;D;D;A;B;D", "1984": "D;B;B;A;B;B;C;C;D;C;A;C;D;C;C;C;E;A;C;C;C;C;D;D;D;B;B;C;C;B;C;D;E;C;E;D;C;C;B;E;B;C;C;D;B;E;C;B;D;C", "1980": "D;D;B;A;B;E;C;C;D;D;D;B;D;C;C;C;D;C;E;D;E;A;E;B;C;C;A;B;B;E;D;C;E;C;E;D;D;B;A;C;E;E;C;C;D;D;D;C;B;E"};
+const DATA = {};
+Object.keys(RAW).forEach((y) => {
+  DATA[y] = RAW[y].split(";").map((s) => {
+    if (s === "*") return ["*"];
+    const p = s.split(",");
+    return p[1] === undefined || p[1] === "" ? [p[0]] : [p[0], Number(p[1])];
+  });
+});
+const YEARS = Object.keys(DATA);
+const LATEST = "2024";
+const DSE_YEARS = YEARS.filter((y) => /^20\d{2}$/.test(y) && Number(y) >= 2012);
+
+const $ = (id) => document.getElementById(id);
+const state = { year: LATEST, q: 1, tab: "search" };
+
+/* ---------- labels ---------- */
+function paperLabel(y) {
+  if (y === "sample") return "HKDSE Sample Paper";
+  if (y === "practice") return "HKDSE Practice Paper";
+  if (Number(y) >= 2012) return "HKDSE " + y;
+  return "HKCEE " + y;
+}
+function paperShort(y) {
+  if (y === "sample") return "Sample";
+  if (y === "practice") return "Practice";
+  return y;
+}
+
+/* ---------- data helpers ---------- */
+function band(p) {
+  if (p === null || p === undefined) return "na";
+  if (p > 70) return "easy";
+  if (p >= 50) return "mod";
+  return "hard";
+}
+const BAND_RULE = { easy: ">70% · Easy", mod: "50–70% · Mod", hard: "<50% · Hard", na: "No % published" };
+
+function getQ(year, n) {
+  const arr = DATA[year];
+  if (!arr || n < 1 || n > arr.length) return null;
+  const s = arr[n - 1];
+  const code = (year === "sample" ? "S" : year === "practice" ? "P" : year.slice(2)) + String(n).padStart(2, "0");
+  return {
+    year: year,
+    n: n,
+    code: code,
+    ans: s[0],
+    pct: s.length > 1 ? Number(s.slice(1)) : null,
+    total: arr.length
+  };
+}
+function pctsOf(year) {
+  return DATA[year].filter((s) => s.length > 1 && s[0] !== "*").map((s) => Number(s.slice(1)));
+}
+function avgOf(year) {
+  const p = pctsOf(year);
+  if (!p.length) return null;
+  return Math.round(p.reduce((a, b) => a + b, 0) / p.length);
+}
+function mixOf(year) {
+  const c = { easy: 0, mod: 0, hard: 0, na: 0 };
+  pctsOf(year).forEach((v) => { c[band(v)]++; });
+  c.na = DATA[year].length - pctsOf(year).length;
+  return c;
+}
+
+function parseCode(raw) {
+  const t = raw.toUpperCase().replace(/[^0-9A-Z]/g, "");
+  let m;
+  if ((m = t.match(/^(20\d{2})Q?(\d{1,2})$/))) return valid(m[1], Number(m[2]));
+  if ((m = t.match(/^([SP])Q?(\d{1,2})$/))) return valid(m[1] === "S" ? "sample" : "practice", Number(m[2]));
+  if ((m = t.match(/^(19\d{2})Q?(\d{1,2})$/))) return valid(m[1], Number(m[2]));
+  if ((m = t.match(/^(\d{4})Q(\d{1,2})$/))) return valid(m[1], Number(m[2]));
+  if ((m = t.match(/^(\d{2})Q?(\d{1,2})$/))) {
+    const yy = m[1];
+    const n = Number(m[2]);
+    const full = Number(yy) <= 39 ? "20" + yy : "19" + yy;
+    const hit = valid(full, n);
+    if (hit) return hit;
+    const alt = Number(yy) <= 39 ? "19" + yy : "20" + yy;
+    return valid(alt, n);
+  }
+  return null;
+}
+function valid(year, n) {
+  if (!DATA[year] || n < 1 || n > DATA[year].length) return null;
+  return { year: year, n: n };
+}
+
+/* ---------- rendering: search view ---------- */
+function renderDetail() {
+  const q = getQ(state.year, state.q);
+  if (!q) return;
+
+  $("badgeCode").textContent = q.code;
+  $("examTag").textContent = Number(q.year) >= 2012 || q.year === "sample" || q.year === "practice" ? "HKDSE" : "HKCEE";
+  $("detailTitle").textContent = paperLabel(q.year) + " · Q" + q.n;
+  $("detailSub").innerHTML = "Q" + q.n + " / " + q.total +
+    ' &nbsp;•&nbsp; <a href="#" id="paperLink">Full ' + paperLabel(q.year) + " paper →</a>";
+  $("ansLetter").textContent = q.ans === "*" ? "—" : q.ans;
+
+  const b = band(q.pct);
+  const pctEl = $("pctVal");
+  pctEl.className = "pct " + b;
+  const lvl = $("levelPill");
+  lvl.className = "level " + b;
+  $("levelTxt").textContent = q.ans === "*" ? "No answer published" : BAND_RULE[b];
+
+  if (q.ans === "*") {
+    pctEl.textContent = "–";
+    $("pctLbl").textContent = "the source leaves this question blank";
+    $("barFill").className = "barfill na";
+    $("barFill").style.width = "0%";
+    $("cmpText").innerHTML = "<b>No answer published</b> — the source record has no answer for this question, so nothing is shown for it.";
+  } else if (q.pct === null) {
+    pctEl.textContent = "–";
+    $("pctLbl").textContent = "no correct-% published for " + paperShort(q.year);
+    $("barFill").className = "barfill na";
+    $("barFill").style.width = "0%";
+    $("cmpText").innerHTML = "<b>No difficulty reading</b> — the source holds the " + paperShort(q.year) + " answer key but no success rate for it.";
+  } else {
+    pctEl.textContent = q.pct + "%";
+    $("pctLbl").textContent = "answered correctly";
+    $("barFill").className = "barfill " + b;
+    $("barFill").style.width = Math.max(2, q.pct) + "%";
+    const av = avgOf(q.year);
+    const diff = av === null ? 0 : q.pct - av;
+    const word = diff > 4 ? "easier than" : (diff < -4 ? "tougher than" : "about level with");
+    $("cmpText").innerHTML = "<b>" + paperLabel(q.year) + " average: " + av + "%</b> — this question is " + word +
+      " the paper average (" + (diff > 0 ? "+" : "") + diff + " pts).";
+  }
+
+  $("pageCount").textContent = q.n + " / " + q.total;
+  $("firstBtn").disabled = q.n === 1;
+  $("prevBtn").disabled = q.n === 1;
+  $("nextBtn").disabled = q.n === q.total;
+  $("nextBtn").textContent = q.n < q.total ? "Next (Q" + (q.n + 1) + ") →" : "End of paper";
+
+  $("yearSel").value = q.year;
+  fillQuestionSelect(q.year, q.n);
+}
+function fillQuestionSelect(year, n) {
+  const sel = $("qSel");
+  const arr = DATA[year];
+  let html = "";
+  for (let i = 1; i <= arr.length; i++) {
+    const code = (year === "sample" ? "S" : year === "practice" ? "P" : year.slice(2)) + String(i).padStart(2, "0");
+    html += '<option value="' + i + '">Q' + i + " (" + code + ")</option>";
+  }
+  sel.innerHTML = html;
+  sel.value = String(n);
+}
+function fillYearSelect() {
+  const sel = $("yearSel");
+  sel.innerHTML = YEARS.map((y) =>
+    '<option value="' + y + '">' + paperLabel(y) + " (" + DATA[y].length + " Qs)</option>"
+  ).join("");
+}
+function renderTryPills() {
+  let hardest = null, easiest = null;
+  YEARS.forEach((y) => {
+    DATA[y].forEach((s, i) => {
+      if (s.length < 2 || s[0] === "*") return;
+      const p = Number(s.slice(1));
+      if (!hardest || p < hardest.pct) hardest = getQ(y, i + 1);
+      if (!easiest || p > easiest.pct) easiest = getQ(y, i + 1);
+    });
+  });
+  const picks = [getQ("2024", 1), getQ("2023", 36), hardest, easiest, getQ("2012", 1)];
+  const seen = new Set();
+  $("tryPills").innerHTML = picks.filter((q) => {
+    if (!q || seen.has(q.code)) return false;
+    seen.add(q.code);
+    return true;
+  }).map((q) => '<button class="pill mono" type="button" data-year="' + q.year + '" data-q="' + q.n + '">' + q.code + "</button>").join("");
+}
+
+/* ---------- rendering: browse view ---------- */
+function renderYearBar() {
+  $("yearBar").innerHTML = YEARS.map((y) =>
+    '<button class="ychip" type="button" data-year="' + y + '" aria-pressed="' + (y === state.year) + '">' + paperShort(y) + "</button>"
+  ).join("");
+}
+function renderBrowse() {
+  const y = state.year;
+  const arr = DATA[y];
+  const avg = avgOf(y);
+  const mix = mixOf(y);
+
+  renderYearBar();
+
+  $("statGrid").innerHTML =
+    '<div class="statcard"><b>' + arr.length + '</b><span>Questions</span></div>' +
+    '<div class="statcard"><b>' + (avg === null ? "—" : avg + "%") + '</b><span>Avg correct</span></div>' +
+    '<div class="statcard"><b style="color:var(--green)">' + mix.easy + '</b><span>Easy (&gt;70%)</span></div>' +
+    '<div class="statcard"><b style="color:var(--red)">' + mix.hard + '</b><span>Hard (&lt;50%)</span></div>';
+
+  let cells = "";
+  for (let i = 0; i < arr.length; i++) {
+    const q = getQ(y, i + 1);
+    cells += '<button class="qchip ' + band(q.pct) + '" type="button" data-year="' + y + '" data-q="' + q.n +
+      '" title="Q' + q.n + " · " + q.code + '"><span class="c">Q' + q.n + '</span><span class="p">' +
+      (q.pct === null ? "—" : q.pct + "%") + "</span></button>";
+  }
+  $("qGrid").innerHTML = cells;
+
+  $("hardYear").textContent = paperShort(y);
+  const list = arr.map((s, i) => ({ n: i + 1, code: getQ(y, i + 1).code, pct: s.length > 1 && s[0] !== "*" ? Number(s.slice(1)) : null }))
+    .filter((x) => x.pct !== null)
+    .sort((a, b) => a.pct - b.pct)
+    .slice(0, 5);
+
+  if (!list.length) {
+    $("hardList").innerHTML = '<p class="note" style="margin:6px 0 0">No success rates for this paper yet.</p>';
+  } else {
+    $("hardList").innerHTML = list.map((x) =>
+      '<button class="hrow" type="button" data-year="' + y + '" data-q="' + x.n + '">' +
+      '<span class="hc mono">' + x.code + '</span>' +
+      '<span class="hbar"><i style="width:' + Math.max(4, x.pct) + "%;background:" + (band(x.pct) === "hard" ? "var(--red)" : band(x.pct) === "mod" ? "var(--amber)" : "var(--green)") + '"></i></span>' +
+      '<span class="hp mono">' + x.pct + "%</span></button>"
+    ).join("");
+  }
+}
+function renderYearRows() {
+  const rows = YEARS.filter((y) => avgOf(y) !== null).map((y) => {
+    const a = avgOf(y);
+    return '<div class="yrow">' +
+      '<span class="yl mono">' + paperShort(y) + '</span>' +
+      '<span class="yb"><i style="width:' + a + '%"></i></span>' +
+      '<span class="yv mono">' + a + "%</span></div>";
+  }).join("");
+  $("yearRows").innerHTML = rows;
+}
+
+/* ---------- interaction ---------- */
+function goTo(year, n, keepTab) {
+  state.year = year;
+  state.q = n;
+  if (!keepTab) setTab("search");
+  renderDetail();
+  if (state.tab === "browse") renderBrowse();
+  if (!keepTab) {
+    const card = $("detailTitle").closest(".card");
+    if (card && window.innerWidth < 900) card.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+}
+function step(d) {
+  const q = state.q + d;
+  if (q >= 1 && q <= DATA[state.year].length) goTo(state.year, q);
+}
+function setTab(name) {
+  state.tab = name;
+  const search = name === "search";
+  $("viewSearch").hidden = !search;
+  $("viewBrowse").hidden = search;
+  $("tabSearch").setAttribute("aria-selected", String(search));
+  $("tabBrowse").setAttribute("aria-selected", String(!search));
+  if (!search) renderBrowse();
+}
+function runSearch() {
+  const raw = $("codeInput").value.trim();
+  if (!raw) return;
+  const hit = parseCode(raw);
+  if (!hit) {
+    toast("No question matches “" + raw + "”. Try 2401 or 2024 Q1.");
+    $("codeInput").focus();
+    return;
+  }
+  goTo(hit.year, hit.n);
+}
+let toastTimer = null;
+function toast(msg) {
+  const t = $("toast");
+  t.textContent = msg;
+  t.classList.add("on");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove("on"), 2400);
+}
+
+/* ---------- wiring ---------- */
+$("tabSearch").addEventListener("click", () => setTab("search"));
+$("tabBrowse").addEventListener("click", () => setTab("browse"));
+
+$("goBtn").addEventListener("click", runSearch);
+$("codeInput").addEventListener("keydown", (e) => { if (e.key === "Enter") runSearch(); });
+$("codeInput").addEventListener("input", () => {
+  $("clearBtn").classList.toggle("on", $("codeInput").value.length > 0);
+});
+$("clearBtn").addEventListener("click", () => {
+  $("codeInput").value = "";
+  $("clearBtn").classList.remove("on");
+  $("codeInput").focus();
+});
+
+$("tryPills").addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-year]");
+  if (!b) return;
+  $("codeInput").value = b.textContent;
+  $("clearBtn").classList.add("on");
+  goTo(b.dataset.year, Number(b.dataset.q));
+});
+
+$("yearSel").addEventListener("change", (e) => goTo(e.target.value, 1));
+$("qSel").addEventListener("change", (e) => goTo(state.year, Number(e.target.value)));
+
+$("firstBtn").addEventListener("click", () => goTo(state.year, 1));
+$("prevBtn").addEventListener("click", () => step(-1));
+$("nextBtn").addEventListener("click", () => step(1));
+
+$("detailSub").addEventListener("click", (e) => {
+  if (e.target.id === "paperLink") { e.preventDefault(); setTab("browse"); }
+});
+
+$("copyBtn").addEventListener("click", () => {
+  const code = $("badgeCode").textContent;
+  const done = () => toast("Copied " + code);
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(code).then(done).catch(() => toast("Copy not available in this browser"));
+  } else {
+    toast("Copy not available in this browser");
+  }
+});
+
+$("qGrid").addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-year]");
+  if (b) goTo(b.dataset.year, Number(b.dataset.q));
+});
+$("hardList").addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-year]");
+  if (b) goTo(b.dataset.year, Number(b.dataset.q));
+});
+$("yearBar").addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-year]");
+  if (!b) return;
+  state.year = b.dataset.year;
+  state.q = 1;
+  renderBrowse();
+});
+
+document.addEventListener("keydown", (e) => {
+  if (state.tab !== "search") return;
+  const tag = (e.target && e.target.tagName || "").toLowerCase();
+  if (tag === "input" || tag === "select" || tag === "textarea") return;
+  if (e.key === "ArrowRight") step(1);
+  if (e.key === "ArrowLeft") step(-1);
+});
+
+/* ---------- boot ---------- */
+fillYearSelect();
+renderTryPills();
+renderDetail();
+renderYearRows();
+$("dsBadge").textContent = "HKDSE · " + YEARS.reduce((a, y) => a + DATA[y].length, 0) + " Qs";
+</script>
+</body>
+</html>
